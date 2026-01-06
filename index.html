@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Botpress Conversations Viewer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0f172a;
+            --panel: #0b1429;
+            --card: #0e1b35;
+            --muted: #cbd5e1;
+            --text: #e2e8f0;
+            --accent: #38bdf8;
+            --accent-2: #f97316;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.1), transparent 30%), 
+                        radial-gradient(circle at 80% 0%, rgba(249, 115, 22, 0.12), transparent 25%), 
+                        var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1800px;
+            width: 100%;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0b1324, #0f172a 50%, #0c2438);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            right: -120px;
+            top: -120px;
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, rgba(56,189,248,0.18), transparent 55%);
+            filter: blur(6px);
+            pointer-events: none;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #e9eefb;
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            max-width: 720px;
+            line-height: 1.45;
+            font-size: 13px;
+        }
+
+        .hero-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(56,189,248,0.12);
+            color: #7dd3fc;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .stat {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            color: var(--muted);
+            display: grid;
+            gap: 6px;
+            font-size: 12px;
+        }
+
+        .stat strong {
+            color: #e8edf7;
+            font-size: 18px;
+        }
+
+        .view-mode-toggle {
+            display: inline-flex;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px;
+            gap: 6px;
+        }
+
+        .view-mode-btn {
+            padding: 10px 16px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            transition: all 0.2s ease;
+        }
+
+        .view-mode-btn:hover {
+            color: #e8edf7;
+        }
+
+        .view-mode-btn.active {
+            background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+            color: #0b1324;
+            box-shadow: 0 10px 30px rgba(14,165,233,0.35);
+        }
+
+        .controls {
+            background: rgba(10, 16, 32, 0.9);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+        }
+
+        .control-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            margin-right: 5px;
+            color: var(--muted);
+        }
+
+        select, input {
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.02);
+            color: var(--text);
+            outline: none;
+            transition: border 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        select:focus, input:focus {
+            border-color: rgba(56,189,248,0.6);
+            box-shadow: 0 0 0 4px rgba(56,189,248,0.1);
+        }
+
+        input[type="search"] {
+            flex: 1;
+            min-width: 280px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: clamp(320px, 28vw, 420px) 1fr;
+            gap: 18px;
+        }
+
+        .main-content.comparison-mode {
+            grid-template-columns: clamp(320px, 28vw, 420px) 1fr 1fr;
+        }
+
+        .conversations-list {
+            background: rgba(10, 16, 32, 0.95);
+            border-radius: 12px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+            max-height: calc(100vh - 260px);
+            overflow-y: auto;
+            position: relative;
+            scroll-padding-top: 18px;
+        }
+
+        .comparison-groups {
+            display: grid;
+            gap: 14px;
+        }
+
+        .comparison-group {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            background: rgba(255,255,255,0.02);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+
+        .comparison-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            margin-bottom: 12px;
+        }
+
+        .comparison-group-title {
+            font-weight: 700;
+            color: #e8edf7;
+            font-size: 14px;
+            flex: 1 1 220px;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .comparison-group-counts {
+            display: inline-flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex: 0 0 auto;
+        }
+
+        .comparison-count {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+        }
+
+        .comparison-count.left {
+            background: rgba(56,189,248,0.18);
+            color: #7dd3fc;
+            border: 1px solid rgba(56,189,248,0.3);
+        }
+
+        .comparison-count.right {
+            background: rgba(249,115,22,0.18);
+            color: #fb923c;
+            border: 1px solid rgba(249,115,22,0.3);
+        }
+
+        .comparison-group-body {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .comparison-side {
+            display: grid;
+            gap: 10px;
+        }
+
+        .comparison-side-label {
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        .comparison-side-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .conversations-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-buttons {
+            display: inline-flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-btn {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.04);
+            color: #e2e8f0;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .toolbar-btn:hover {
+            border-color: rgba(56,189,248,0.6);
+            color: #7dd3fc;
+        }
+
+        .conversation-item {
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .conversation-item.compact {
+            padding: 12px;
+            margin-bottom: 0;
+        }
+
+        .conversation-item:hover {
+            transform: translateY(-2px);
+            border-color: rgba(56,189,248,0.35);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+        }
+
+        .conversation-item.active-left {
+            background: rgba(56,189,248,0.14);
+            border-color: rgba(56,189,248,0.5);
+            box-shadow: 0 8px 24px rgba(56,189,248,0.16);
+        }
+
+        .conversation-item.active-right {
+            background: rgba(249,115,22,0.14);
+            border-color: rgba(249,115,22,0.5);
+            box-shadow: 0 8px 24px rgba(249,115,22,0.18);
+        }
+
+        .conversation-item.active {
+            background: rgba(56,189,248,0.18);
+            border-color: rgba(56,189,248,0.6);
+            box-shadow: 0 10px 28px rgba(56,189,248,0.2);
+        }
+
+        .comparison-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 3px 8px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .comparison-badge.left {
+            background: rgba(56,189,248,0.2);
+            color: #7dd3fc;
+            border: 1px solid rgba(56,189,248,0.35);
+        }
+
+        .comparison-badge.right {
+            background: rgba(249,115,22,0.2);
+            color: #fb923c;
+            border: 1px solid rgba(249,115,22,0.35);
+        }
+
+        .conversation-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #e8edf7;
+            margin-bottom: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .conversation-meta {
+            font-size: 12px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .conversation-snippet,
+        .conversation-preview {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 8px;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .messages-panel {
+            background: rgba(10, 16, 32, 0.95);
+            border-radius: 12px;
+            padding: 18px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+            max-height: calc(100vh - 260px);
+            overflow-y: auto;
+        }
+
+        .messages-panel.bot-b {
+            background: linear-gradient(180deg, rgba(37, 23, 10, 0.95), rgba(10, 16, 32, 0.96));
+            border-color: rgba(249,115,22,0.35);
+            box-shadow: 0 10px 40px rgba(249,115,22,0.18);
+        }
+
+        .comparison-mode .messages-panel {
+            position: relative;
+        }
+
+        .panel-header {
+            position: sticky;
+            top: -18px;
+            background: linear-gradient(180deg, rgba(10,16,32,0.98), rgba(10,16,32,0.92));
+            z-index: 10;
+            padding: 12px 0 16px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .panel-actions {
+            display: inline-flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .panel-btn {
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.05);
+            color: #e2e8f0;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .panel-btn:hover {
+            border-color: rgba(56,189,248,0.6);
+            color: #7dd3fc;
+        }
+
+        .panel-btn.primary {
+            background: linear-gradient(120deg, #38bdf8, #0ea5e9);
+            color: #0b1324;
+            border-color: rgba(56,189,248,0.8);
+            box-shadow: 0 8px 24px rgba(14,165,233,0.25);
+        }
+
+        .panel-btn.primary:hover {
+            transform: translateY(-1px);
+        }
+
+        .panel-header.left {
+            border-bottom-color: rgba(56,189,248,0.4);
+        }
+
+        .panel-header.right {
+            background: linear-gradient(180deg, rgba(37, 23, 10, 0.98), rgba(37, 23, 10, 0.92));
+            border-bottom-color: rgba(249,115,22,0.4);
+        }
+
+        .panel-title {
+            font-weight: 700;
+            font-size: 13px;
+            color: #7dd3fc;
+            letter-spacing: 0.05em;
+        }
+
+        .panel-conv-id {
+            font-size: 12px;
+            font-family: 'Space Grotesk', monospace;
+            color: #94a3b8;
+            margin-top: 6px;
+        }
+
+        .panel-header.right .panel-title {
+            color: #fb923c;
+        }
+
+        .panel-header.right .panel-conv-id {
+            color: rgba(251, 146, 60, 0.75);
+        }
+
+        .message {
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .message.incoming {
+            align-items: flex-start;
+        }
+
+        .message.outgoing {
+            align-items: flex-end;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .message-time {
+            font-family: 'Space Grotesk', monospace;
+        }
+
+        .message-content {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.55;
+            width: 100%;
+            display: flex;
+        }
+
+        .message.incoming .message-content {
+            justify-content: flex-start;
+        }
+
+        .message.outgoing .message-content {
+            justify-content: flex-end;
+        }
+
+        .message-text {
+            padding: 12px 14px;
+            background: rgba(148, 163, 184, 0.12);
+            border-radius: 16px;
+            color: #d7e2ef;
+            border: 1px solid var(--border);
+            max-width: min(72ch, 78%);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .message.incoming .message-text {
+            background: rgba(52, 211, 153, 0.12);
+            border-color: rgba(52, 211, 153, 0.25);
+            color: #dbf5ea;
+            border-top-left-radius: 6px;
+        }
+
+        .message.outgoing .message-text {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.28);
+            color: #e3f4ff;
+            border-top-right-radius: 6px;
+        }
+
+        .message-text ul {
+            margin: 10px 0 12px 18px;
+            padding-left: 12px;
+            color: #cbd5e1;
+        }
+
+        .message-text ol {
+            margin: 10px 0 12px 18px;
+            padding-left: 16px;
+            color: #cbd5e1;
+        }
+
+        .message-text li {
+            margin: 6px 0;
+            line-height: 1.7;
+        }
+
+        .message-text hr {
+            border: none;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin: 12px 0;
+        }
+
+        .message-text a {
+            color: var(--accent);
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        .message-text code {
+            background: rgba(255,255,255,0.06);
+            padding: 2px 5px;
+            border-radius: 6px;
+            font-family: 'Space Grotesk', monospace;
+            border: 1px solid var(--border);
+        }
+
+        .message-text strong {
+            color: #e8edf7;
+            font-weight: 700;
+        }
+
+        .message-text p {
+            margin: 8px 0 14px;
+            line-height: 1.7;
+        }
+
+        .message-text p:last-child {
+            margin-bottom: 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #94a3b8;
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+        }
+
+        @media (max-width: 1024px) {
+            body {
+                padding: 18px;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .main-content.comparison-mode {
+                grid-template-columns: 1fr;
+            }
+
+            .conversations-list {
+                max-height: 320px;
+            }
+        }
+
+        .file-input-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .file-input-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            background: linear-gradient(120deg, #38bdf8, #0ea5e9);
+            color: #0b1324;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+            font-weight: 700;
+            box-shadow: 0 12px 40px rgba(14,165,233,0.35);
+            font-size: 13px;
+        }
+
+        .file-input-label:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 44px rgba(14,165,233,0.4);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-name {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        @media (max-width: 1024px) {
+            .comparison-group-body {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="hero-row">
+                <div>
+                    <span class="pill">Conversation intelligence</span>
+                    <h1>🤖 Botpress Conversations Viewer</h1>
+                    <p class="subtitle">Load your exported Botpress JSON to explore conversations, compare similar threads, and scan messages without touching code.</p>
+                    <div class="file-input-container">
+                        <label for="file-input-left" class="file-input-label">
+                            📁 Load Bot A JSON
+                        </label>
+                        <input type="file" id="file-input-left" accept=".json">
+                        <span class="file-name" id="file-name-left"></span>
+                        <label for="file-input-right" class="file-input-label" style="background: linear-gradient(120deg, #fb923c, #f97316);">
+                            📁 Load Bot B JSON
+                        </label>
+                        <input type="file" id="file-input-right" accept=".json">
+                        <span class="file-name" id="file-name-right"></span>
+                    </div>
+                </div>
+                <div class="view-mode-toggle">
+                    <button class="view-mode-btn active" onclick="setViewMode('single', this)">📄 Single View</button>
+                    <button class="view-mode-btn" onclick="setViewMode('comparison', this)">🔀 Compare by Question</button>
+                </div>
+            </div>
+            <div class="stats" id="stats"></div>
+        </header>
+
+        <div class="controls">
+            <div class="control-group">
+                <input type="search" id="conversation-search" placeholder="🔍 Search conversations, people, or text..." style="min-width: 400px;">
+                
+                <label for="bot-select">Bot:</label>
+                <select id="bot-select">
+                    <option value="left">Bot A</option>
+                    <option value="right">Bot B</option>
+                </select>
+
+                <label for="direction-filter">Direction:</label>
+                <select id="direction-filter">
+                    <option value="">All</option>
+                    <option value="incoming">Incoming</option>
+                    <option value="outgoing">Outgoing</option>
+                </select>
+
+                <input type="search" id="message-search" placeholder="Search in current conversation...">
+            </div>
+        </div>
+
+        <div class="main-content" id="main-content">
+            <div class="conversations-list" id="conversations-list">
+                <div class="empty-state">
+                    <p>Load a JSON file for Bot A or Bot B to view conversations</p>
+                </div>
+            </div>
+
+            <div class="messages-panel" id="messages-panel-left">
+                <div class="empty-state">
+                    <p>Select a conversation to view messages</p>
+                </div>
+            </div>
+
+            <div class="messages-panel bot-b" id="messages-panel-right" style="display: none;">
+                <div class="empty-state">
+                    <p>Select a second conversation to compare</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allMessagesLeft = [];
+        let allMessagesRight = [];
+        let conversationsLeft = {};
+        let conversationsRight = {};
+        let conversationGroupsLeft = {};
+        let conversationGroupsRight = {};
+        let matchedQuestionGroups = {};
+        let currentConversationId = null;
+        let currentConversationIdLeft = null;
+        let currentConversationIdRight = null;
+        let activeBot = 'left';
+        let viewMode = 'single'; // 'single' or 'comparison'
+        let collapsedGroups = new Set();
+        let comparisonCollapseInitialized = false;
+
+        const fileInputLeft = document.getElementById('file-input-left');
+        const fileInputRight = document.getElementById('file-input-right');
+        const fileNameDisplayLeft = document.getElementById('file-name-left');
+        const fileNameDisplayRight = document.getElementById('file-name-right');
+        const statsContainer = document.getElementById('stats');
+        const conversationsList = document.getElementById('conversations-list');
+        const messagesPanelLeft = document.getElementById('messages-panel-left');
+        const messagesPanelRight = document.getElementById('messages-panel-right');
+        const mainContent = document.getElementById('main-content');
+        const conversationSearchInput = document.getElementById('conversation-search');
+        const botSelect = document.getElementById('bot-select');
+        const directionFilter = document.getElementById('direction-filter');
+        const messageSearchInput = document.getElementById('message-search');
+
+        fileInputLeft.addEventListener('change', (event) => handleFileSelect('left', event));
+        fileInputRight.addEventListener('change', (event) => handleFileSelect('right', event));
+        conversationSearchInput.addEventListener('input', handleConversationSearch);
+        botSelect.addEventListener('change', handleBotChange);
+        directionFilter.addEventListener('change', handleMessageFilterChange);
+        messageSearchInput.addEventListener('input', handleMessageFilterChange);
+
+        function handleFileSelect(side, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (side === 'left') {
+                fileNameDisplayLeft.textContent = file.name;
+            } else {
+                fileNameDisplayRight.textContent = file.name;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (side === 'left') {
+                        allMessagesLeft = parsed;
+                        conversationsLeft = processMessages(allMessagesLeft);
+                        conversationGroupsLeft = groupConversationsByQuestion(conversationsLeft);
+                    } else {
+                        allMessagesRight = parsed;
+                        conversationsRight = processMessages(allMessagesRight);
+                        conversationGroupsRight = groupConversationsByQuestion(conversationsRight);
+                    }
+                    matchedQuestionGroups = matchQuestionGroups();
+                    resetSelectionsAfterLoad(side);
+                    renderStats();
+                    renderConversationsList(conversationSearchInput.value);
+                    renderMessages();
+                } catch (error) {
+                    alert('Error parsing JSON file: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function setViewMode(mode, buttonEl) {
+            viewMode = mode;
+            const activeButton = buttonEl || event?.currentTarget || document.querySelector('.view-mode-btn.active') || document.querySelector('.view-mode-btn');
+            
+            document.querySelectorAll('.view-mode-btn').forEach(button => {
+                button.classList.toggle('active', button === activeButton);
+            });
+            
+            if (mode === 'comparison') {
+                mainContent.classList.add('comparison-mode');
+                messagesPanelRight.style.display = 'block';
+                comparisonCollapseInitialized = false;
+            } else {
+                mainContent.classList.remove('comparison-mode');
+                messagesPanelRight.style.display = 'none';
+                currentConversationId = activeBot === 'left' ? currentConversationIdLeft : currentConversationIdRight;
+            }
+            
+            renderConversationsList(conversationSearchInput.value);
+            renderMessages();
+            renderStats();
+        }
+
+        function processMessages(messages) {
+            const conversationMap = {};
+            
+            messages.forEach(msg => {
+                if (!conversationMap[msg.conversationId]) {
+                    conversationMap[msg.conversationId] = {
+                        id: msg.conversationId,
+                        messages: [],
+                        firstMessage: msg.createdAt,
+                        lastMessage: msg.createdAt,
+                        messageCount: 0
+                    };
+                }
+                
+                conversationMap[msg.conversationId].messages.push(msg);
+                conversationMap[msg.conversationId].messageCount++;
+                
+                if (msg.createdAt < conversationMap[msg.conversationId].firstMessage) {
+                    conversationMap[msg.conversationId].firstMessage = msg.createdAt;
+                }
+                if (msg.createdAt > conversationMap[msg.conversationId].lastMessage) {
+                    conversationMap[msg.conversationId].lastMessage = msg.createdAt;
+                }
+            });
+
+            // Sort messages within each conversation by time
+            Object.values(conversationMap).forEach(conv => {
+                conv.messages.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+            });
+
+            return conversationMap;
+        }
+
+        function groupConversationsByQuestion(conversationMap) {
+            const conversationGroups = {};
+            
+            Object.values(conversationMap).forEach(conv => {
+                // Find the first incoming message (user's initial question)
+                const firstIncoming = conv.messages.find(m => m.direction === 'incoming');
+                
+                if (firstIncoming && firstIncoming.payload && firstIncoming.payload.text) {
+                    const questionText = firstIncoming.payload.text.trim();
+                    
+                    // Normalize the question for grouping (lowercase, trim whitespace)
+                    const normalizedQuestion = questionText.toLowerCase().trim();
+                    
+                    if (!conversationGroups[normalizedQuestion]) {
+                        conversationGroups[normalizedQuestion] = {
+                            question: questionText, // Keep original casing for display
+                            conversations: []
+                        };
+                    }
+                    
+                    conversationGroups[normalizedQuestion].conversations.push(conv);
+                    conv.initialQuestion = questionText;
+                } else {
+                    // Group conversations without an initial incoming message
+                    const noQuestionKey = '_no_initial_question_';
+                    if (!conversationGroups[noQuestionKey]) {
+                        conversationGroups[noQuestionKey] = {
+                            question: '(No initial question)',
+                            conversations: []
+                        };
+                    }
+                    conversationGroups[noQuestionKey].conversations.push(conv);
+                    conv.initialQuestion = null;
+                }
+            });
+            
+            // Sort conversations within each group by time
+            Object.values(conversationGroups).forEach(group => {
+                group.conversations.sort((a, b) => 
+                    new Date(b.lastMessage) - new Date(a.lastMessage)
+                );
+            });
+
+            return conversationGroups;
+        }
+
+        function matchQuestionGroups() {
+            const matched = {};
+            const keys = new Set([
+                ...Object.keys(conversationGroupsLeft),
+                ...Object.keys(conversationGroupsRight)
+            ]);
+
+            keys.forEach(key => {
+                const leftGroup = conversationGroupsLeft[key];
+                const rightGroup = conversationGroupsRight[key];
+                matched[key] = {
+                    key,
+                    question: leftGroup?.question || rightGroup?.question || '(No initial question)',
+                    leftConversations: leftGroup ? leftGroup.conversations : [],
+                    rightConversations: rightGroup ? rightGroup.conversations : []
+                };
+            });
+
+            return matched;
+        }
+
+        function resetSelectionsAfterLoad(side) {
+            currentConversationId = null;
+            if (side === 'left') {
+                currentConversationIdLeft = null;
+            } else {
+                currentConversationIdRight = null;
+            }
+            if (viewMode === 'single') {
+                if (activeBot !== side && !getMessagesForBot(activeBot).length) {
+                    activeBot = side;
+                    botSelect.value = side;
+                }
+            }
+        }
+
+        function handleBotChange() {
+            activeBot = botSelect.value;
+            currentConversationId = activeBot === 'left' ? currentConversationIdLeft : currentConversationIdRight;
+            renderConversationsList(conversationSearchInput.value);
+            renderMessages();
+            renderStats();
+        }
+
+        function getMessagesForBot(side) {
+            return side === 'left' ? allMessagesLeft : allMessagesRight;
+        }
+
+        function getConversationsForBot(side) {
+            return side === 'left' ? conversationsLeft : conversationsRight;
+        }
+
+        function renderStats() {
+            if (viewMode === 'comparison') {
+                const totalLeftConversations = Object.keys(conversationsLeft).length;
+                const totalRightConversations = Object.keys(conversationsRight).length;
+                const totalLeftMessages = allMessagesLeft.length;
+                const totalRightMessages = allMessagesRight.length;
+                const matchedGroups = Object.values(matchedQuestionGroups).filter(
+                    group => group.leftConversations.length > 0 && group.rightConversations.length > 0
+                ).length;
+
+                statsContainer.innerHTML = `
+                    <div class="stat"><strong>${totalLeftConversations}</strong> Bot A Conversations</div>
+                    <div class="stat"><strong>${totalRightConversations}</strong> Bot B Conversations</div>
+                    <div class="stat"><strong>${matchedGroups}</strong> Matched Questions</div>
+                    <div class="stat"><strong>${totalLeftMessages}</strong> Bot A Messages</div>
+                    <div class="stat"><strong>${totalRightMessages}</strong> Bot B Messages</div>
+                `;
+                return;
+            }
+
+            const activeMessages = getMessagesForBot(activeBot);
+            const activeConversations = getConversationsForBot(activeBot);
+            const totalConversations = Object.keys(activeConversations).length;
+            const totalMessages = activeMessages.length;
+            const incomingCount = activeMessages.filter(m => m.direction === 'incoming').length;
+            const outgoingCount = activeMessages.filter(m => m.direction === 'outgoing').length;
+
+            statsContainer.innerHTML = `
+                <div class="stat"><strong>${totalConversations}</strong> Conversations</div>
+                <div class="stat"><strong>${totalMessages}</strong> Total Messages</div>
+                <div class="stat"><strong>${incomingCount}</strong> Incoming</div>
+                <div class="stat"><strong>${outgoingCount}</strong> Outgoing</div>
+            `;
+        }
+
+        function renderConversationsList(searchTerm = '') {
+            conversationsList.innerHTML = '';
+            
+            if (viewMode === 'single') {
+                renderSingleModeList(searchTerm);
+            } else {
+                renderComparisonModeList(searchTerm);
+            }
+        }
+
+        function renderSingleModeList(searchTerm = '') {
+            const conversationMap = getConversationsForBot(activeBot);
+            const messagesArray = getMessagesForBot(activeBot);
+            const conversationsArray = Object.values(conversationMap);
+            conversationsArray.sort((a, b) => new Date(b.lastMessage) - new Date(a.lastMessage));
+            
+            let filteredConversations = conversationsArray;
+            
+            // Filter conversations based on search term
+            if (searchTerm) {
+                const searchLower = searchTerm.toLowerCase();
+                filteredConversations = conversationsArray.filter(conv => {
+                    if (conv.id.toLowerCase().includes(searchLower)) {
+                        return true;
+                    }
+                    
+                    return conv.messages.some(msg => {
+                        const text = msg.payload?.text || '';
+                        const userId = msg.userId || '';
+                        const messageId = msg.messageId || '';
+                        
+                        return text.toLowerCase().includes(searchLower) ||
+                               userId.toLowerCase().includes(searchLower) ||
+                               messageId.toLowerCase().includes(searchLower);
+                    });
+                });
+            }
+            
+            if (filteredConversations.length === 0) {
+                const emptyMessage = messagesArray.length
+                    ? 'No conversations match your search'
+                    : 'Load a JSON file for Bot A or Bot B to view conversations';
+                conversationsList.innerHTML = `<div class="empty-state"><p>${emptyMessage}</p></div>`;
+                return;
+            }
+            
+            filteredConversations.forEach(conv => {
+                const div = document.createElement('div');
+                div.className = 'conversation-item';
+                if (conv.id === currentConversationId) {
+                    div.classList.add('active');
+                }
+                div.onclick = (evt) => selectConversation(conv.id, evt);
+                
+                const titleText = conv.initialQuestion || 'Conversation';
+                const title = truncateText(titleText, 110);
+                const snippet = truncateText(getLastTextMessage(conv) || '(No message text)', 120);
+                
+                div.innerHTML = `
+                    <div class="conversation-title">${escapeHtml(title)}</div>
+                    <div class="conversation-meta">
+                        <span>${conv.messageCount} messages</span>
+                        <span>Last: ${formatDate(conv.lastMessage)}</span>
+                    </div>
+                    <div class="conversation-snippet">${escapeHtml(snippet)}</div>
+                `;
+                
+                conversationsList.appendChild(div);
+            });
+            
+            updateStatsWithFilter(filteredConversations.length);
+        }
+
+        function renderComparisonModeList(searchTerm = '') {
+            if (!allMessagesLeft.length || !allMessagesRight.length) {
+                conversationsList.innerHTML = '<div class="empty-state"><p>Load both Bot A and Bot B JSON files to compare questions</p></div>';
+                return;
+            }
+
+            const groupsArray = Object.values(matchedQuestionGroups)
+                .filter(group => group.leftConversations.length > 0 && group.rightConversations.length > 0)
+                .sort((a, b) => (b.leftConversations.length + b.rightConversations.length) - (a.leftConversations.length + a.rightConversations.length));
+            
+            let filteredGroups = groupsArray;
+            
+            // Filter groups based on search term
+            if (searchTerm) {
+                const searchLower = searchTerm.toLowerCase();
+                filteredGroups = groupsArray.filter(group => {
+                    if (group.question.toLowerCase().includes(searchLower)) {
+                        return true;
+                    }
+                    
+                    const inLeft = group.leftConversations.some(conv => {
+                        if (conv.id.toLowerCase().includes(searchLower)) return true;
+                        return conv.messages.some(msg => (msg.payload?.text || '').toLowerCase().includes(searchLower));
+                    });
+                    const inRight = group.rightConversations.some(conv => {
+                        if (conv.id.toLowerCase().includes(searchLower)) return true;
+                        return conv.messages.some(msg => (msg.payload?.text || '').toLowerCase().includes(searchLower));
+                    });
+                    return inLeft || inRight;
+                });
+            }
+            
+            if (filteredGroups.length === 0) {
+                conversationsList.innerHTML = '<div class="empty-state"><p>No conversations match your search</p></div>';
+                return;
+            }
+
+            if (!comparisonCollapseInitialized) {
+                collapsedGroups = new Set(filteredGroups.map(group => group.key));
+                comparisonCollapseInitialized = true;
+            }
+
+            const toolbar = document.createElement('div');
+            toolbar.className = 'conversations-toolbar';
+            toolbar.innerHTML = `
+                <div class="conversation-meta">Matched question groups: ${filteredGroups.length}</div>
+                <div class="toolbar-buttons">
+                    <button class="toolbar-btn" onclick="toggleAllGroups('collapse')">Collapse all</button>
+                    <button class="toolbar-btn" onclick="toggleAllGroups('expand')">Expand all</button>
+                </div>
+            `;
+            conversationsList.appendChild(toolbar);
+
+            const groupsWrapper = document.createElement('div');
+            groupsWrapper.className = 'comparison-groups';
+
+            filteredGroups.forEach(group => {
+                const isCollapsed = collapsedGroups.has(group.key);
+                const groupCard = document.createElement('div');
+                groupCard.className = 'comparison-group';
+
+                const header = document.createElement('div');
+                header.className = 'comparison-group-header';
+                header.innerHTML = `
+                    <div class="comparison-group-title">${escapeHtml(group.question)}</div>
+                    <div class="comparison-group-counts">
+                        <span class="comparison-count left">Bot A ${group.leftConversations.length}</span>
+                        <span class="comparison-count right">Bot B ${group.rightConversations.length}</span>
+                    </div>
+                    <button class="toolbar-btn" type="button" onclick="toggleGroup('${group.key}')">
+                        ${isCollapsed ? 'Expand' : 'Collapse'}
+                    </button>
+                `;
+                groupCard.appendChild(header);
+
+                const body = document.createElement('div');
+                body.className = 'comparison-group-body';
+                body.style.display = isCollapsed ? 'none' : 'grid';
+
+                const leftColumn = document.createElement('div');
+                leftColumn.className = 'comparison-side';
+                leftColumn.innerHTML = '<div class="comparison-side-label">Bot A</div>';
+
+                const leftList = document.createElement('div');
+                leftList.className = 'comparison-side-list';
+
+                group.leftConversations.forEach(conv => {
+                    const div = document.createElement('div');
+                    div.className = 'conversation-item compact';
+
+                    let badge = '';
+                    if (conv.id === currentConversationIdLeft) {
+                        div.classList.add('active-left');
+                        badge = '<span class="comparison-badge left">LEFT</span>';
+                    }
+
+                    div.onclick = () => selectConversationForComparison(conv.id, 'left');
+
+                    const snippet = truncateText(getLastTextMessage(conv) || '(No message text)', 120);
+
+                    div.innerHTML = `
+                        ${badge}
+                        <div class="conversation-meta">
+                            <span>${conv.messageCount} messages</span>
+                            <span>Last: ${formatDate(conv.lastMessage)}</span>
+                        </div>
+                        <div class="conversation-snippet">${escapeHtml(snippet)}</div>
+                    `;
+
+                    leftList.appendChild(div);
+                });
+
+                leftColumn.appendChild(leftList);
+
+                const rightColumn = document.createElement('div');
+                rightColumn.className = 'comparison-side';
+                rightColumn.innerHTML = '<div class="comparison-side-label">Bot B</div>';
+
+                const rightList = document.createElement('div');
+                rightList.className = 'comparison-side-list';
+
+                group.rightConversations.forEach(conv => {
+                    const div = document.createElement('div');
+                    div.className = 'conversation-item compact';
+
+                    let badge = '';
+                    if (conv.id === currentConversationIdRight) {
+                        div.classList.add('active-right');
+                        badge = '<span class="comparison-badge right">RIGHT</span>';
+                    }
+
+                    div.onclick = () => selectConversationForComparison(conv.id, 'right');
+
+                    const snippet = truncateText(getLastTextMessage(conv) || '(No message text)', 120);
+
+                    div.innerHTML = `
+                        ${badge}
+                        <div class="conversation-meta">
+                            <span>${conv.messageCount} messages</span>
+                            <span>Last: ${formatDate(conv.lastMessage)}</span>
+                        </div>
+                        <div class="conversation-snippet">${escapeHtml(snippet)}</div>
+                    `;
+
+                    rightList.appendChild(div);
+                });
+
+                rightColumn.appendChild(rightList);
+
+                body.appendChild(leftColumn);
+                body.appendChild(rightColumn);
+                groupCard.appendChild(body);
+                groupsWrapper.appendChild(groupCard);
+            });
+
+            conversationsList.appendChild(groupsWrapper);
+        }
+
+        function toggleGroup(groupKey) {
+            if (collapsedGroups.has(groupKey)) {
+                collapsedGroups.delete(groupKey);
+            } else {
+                collapsedGroups.add(groupKey);
+            }
+            renderConversationsList(conversationSearchInput.value);
+        }
+
+        function toggleAllGroups(action) {
+            const keys = Object.keys(matchedQuestionGroups);
+            if (action === 'collapse') {
+                collapsedGroups = new Set(keys);
+            } else if (action === 'expand') {
+                collapsedGroups = new Set();
+            }
+            renderConversationsList(conversationSearchInput.value);
+        }
+        
+        function updateStatsWithFilter(filteredCount) {
+            const activeMessages = getMessagesForBot(activeBot);
+            const activeConversations = getConversationsForBot(activeBot);
+            const totalConversations = Object.keys(activeConversations).length;
+            const totalMessages = activeMessages.length;
+            const incomingCount = activeMessages.filter(m => m.direction === 'incoming').length;
+            const outgoingCount = activeMessages.filter(m => m.direction === 'outgoing').length;
+
+            let conversationStat = `<strong>${totalConversations}</strong> Conversations`;
+            if (filteredCount < totalConversations) {
+                conversationStat = `<strong>${filteredCount}</strong> of <strong>${totalConversations}</strong> Conversations`;
+            }
+
+            statsContainer.innerHTML = `
+                <div class="stat">${conversationStat}</div>
+                <div class="stat"><strong>${totalMessages}</strong> Total Messages</div>
+                <div class="stat"><strong>${incomingCount}</strong> Incoming</div>
+                <div class="stat"><strong>${outgoingCount}</strong> Outgoing</div>
+            `;
+        }
+        
+        function handleConversationSearch() {
+            const searchTerm = conversationSearchInput.value;
+            renderConversationsList(searchTerm);
+        }
+
+        function selectConversation(conversationId) {
+            currentConversationId = conversationId;
+            if (activeBot === 'left') {
+                currentConversationIdLeft = conversationId;
+            } else {
+                currentConversationIdRight = conversationId;
+            }
+            renderConversationsList(conversationSearchInput.value);
+            renderMessages();
+        }
+
+        function selectConversationForComparison(conversationId, side) {
+            if (side === 'left') {
+                currentConversationIdLeft = currentConversationIdLeft === conversationId ? null : conversationId;
+            } else {
+                currentConversationIdRight = currentConversationIdRight === conversationId ? null : conversationId;
+            }
+            
+            renderConversationsList(conversationSearchInput.value);
+            renderMessages();
+        }
+
+        function handleMessageFilterChange() {
+            renderMessages();
+        }
+
+        function renderMessages() {
+            if (viewMode === 'single') {
+                renderSingleMessages();
+            } else {
+                renderComparisonMessages();
+            }
+        }
+
+        function renderSingleMessages() {
+            if (!currentConversationId) {
+                messagesPanelLeft.innerHTML = '<div class="empty-state"><p>Select a conversation to view messages</p></div>';
+                return;
+            }
+            const activeLabel = activeBot === 'left' ? 'Bot A' : 'Bot B';
+            renderPanelMessages(currentConversationId, messagesPanelLeft, 'left', activeLabel, getConversationsForBot(activeBot));
+        }
+
+        function renderComparisonMessages() {
+            // Render left panel
+            if (!currentConversationIdLeft) {
+                messagesPanelLeft.innerHTML = '<div class="empty-state"><p>Select a conversation for the left panel</p></div>';
+            } else {
+                renderPanelMessages(currentConversationIdLeft, messagesPanelLeft, 'left', 'Bot A', conversationsLeft);
+            }
+
+            // Render right panel
+            if (!currentConversationIdRight) {
+                messagesPanelRight.innerHTML = '<div class="empty-state"><p>Select a second conversation for the right panel</p></div>';
+            } else {
+                renderPanelMessages(currentConversationIdRight, messagesPanelRight, 'right', 'Bot B', conversationsRight);
+            }
+        }
+
+        function clearPanel(side) {
+            if (viewMode === 'single') {
+                currentConversationId = null;
+                if (activeBot === 'left') {
+                    currentConversationIdLeft = null;
+                } else {
+                    currentConversationIdRight = null;
+                }
+            } else if (side === 'left') {
+                currentConversationIdLeft = null;
+            } else if (side === 'right') {
+                currentConversationIdRight = null;
+            }
+            renderConversationsList(conversationSearchInput.value);
+            renderMessages();
+            renderStats();
+        }
+
+        function swapPanels() {
+            if (viewMode !== 'comparison' || !currentConversationIdLeft || !currentConversationIdRight) return;
+            [currentConversationIdLeft, currentConversationIdRight] = [currentConversationIdRight, currentConversationIdLeft];
+            renderConversationsList(conversationSearchInput.value);
+            renderMessages();
+        }
+
+        function renderPanelMessages(conversationId, panel, side, labelOverride = null, conversationMap = conversationsLeft) {
+            const conv = conversationMap[conversationId];
+            if (!conv) {
+                panel.innerHTML = '<div class="empty-state"><p>Conversation not found</p></div>';
+                return;
+            }
+
+            let messages = [...conv.messages];
+
+            // Apply filters
+            const directionValue = directionFilter.value;
+            const searchValue = messageSearchInput.value.toLowerCase();
+
+            if (directionValue) {
+                messages = messages.filter(m => m.direction === directionValue);
+            }
+
+            if (searchValue) {
+                messages = messages.filter(m => {
+                    const text = m.payload?.text || '';
+                    return text.toLowerCase().includes(searchValue) ||
+                           m.messageId.toLowerCase().includes(searchValue) ||
+                           m.userId.toLowerCase().includes(searchValue);
+                });
+            }
+
+            panel.innerHTML = '';
+
+            // Add panel header
+            const headerDiv = document.createElement('div');
+            headerDiv.className = `panel-header ${side}`;
+            const initialQuestion = conv.initialQuestion ? truncateText(conv.initialQuestion, 160) : null;
+            const actions = `
+                <div class="panel-actions">
+                    <button type="button" class="panel-btn" onclick="clearPanel('${side}')">Remove</button>
+                </div>
+            `;
+            headerDiv.innerHTML = `
+                <div class="panel-top">
+                    <div>
+                        <div class="panel-title">${labelOverride || `${side.toUpperCase()} PANEL`}</div>
+                        <div class="panel-conv-id">${conversationId}</div>
+                    </div>
+                    ${actions}
+                </div>
+                ${initialQuestion ? `<div class="conversation-preview">Q: ${escapeHtml(initialQuestion)}</div>` : ''}
+            `;
+            panel.appendChild(headerDiv);
+
+            if (messages.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'empty-state';
+                emptyDiv.innerHTML = '<p>No messages match the current filters</p>';
+                panel.appendChild(emptyDiv);
+                return;
+            }
+
+            messages.forEach((msg, index) => {
+                const messageDiv = createMessageElement(msg, `${side}-${index}`, side);
+                panel.appendChild(messageDiv);
+            });
+        }
+
+        function createMessageElement(msg, index, side) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${msg.direction}`;
+            
+            const text = msg.payload?.text || '(no text content)';
+            const renderedText = renderMarkdown(text);
+            
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <div class="message-text">${renderedText}</div>
+                </div>
+                <div class="message-header">
+                    <span class="message-time">${formatDateTime(msg.createdAt)}</span>
+                </div>
+            `;
+            
+            return messageDiv;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        }
+
+        function formatDateTime(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString();
+        }
+
+        function truncateText(text, maxLength = 140) {
+            if (!text) return '';
+            if (text.length <= maxLength) return text;
+            return text.slice(0, maxLength).trim() + '…';
+        }
+
+        function getLastTextMessage(conv) {
+            for (let i = conv.messages.length - 1; i >= 0; i -= 1) {
+                const text = conv.messages[i]?.payload?.text;
+                if (text && text.trim()) {
+                    return text.trim();
+                }
+            }
+            return '';
+        }
+
+        function renderMarkdown(text) {
+            if (!text) return '';
+            let html = escapeHtml(text).replace(/\r\n/g, '\n');
+
+            html = html.replace(/^\s*---\s*$/gm, '<hr>');
+            html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+            html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            const lines = html.split('\n');
+            const output = [];
+            let inList = false;
+            let listTag = 'ul';
+            let inParagraph = false;
+
+            const closeList = () => {
+                if (inList) {
+                    output.push(`</${listTag}>`);
+                    inList = false;
+                }
+            };
+
+            const closeParagraph = () => {
+                if (inParagraph) {
+                    output.push('</p>');
+                    inParagraph = false;
+                }
+            };
+
+            lines.forEach(line => {
+                const listMatch = line.match(/^\s*[-•]\s+(.*)/);
+                const orderedMatch = line.match(/^\s*\d+[.)]\s+(.*)/);
+                if (listMatch) {
+                    closeParagraph();
+                    if (!inList || listTag !== 'ul') {
+                        closeList();
+                        listTag = 'ul';
+                        output.push('<ul>');
+                        inList = true;
+                    }
+                    output.push(`<li>${listMatch[1]}</li>`);
+                } else if (orderedMatch) {
+                    closeParagraph();
+                    if (!inList || listTag !== 'ol') {
+                        closeList();
+                        listTag = 'ol';
+                        output.push('<ol>');
+                        inList = true;
+                    }
+                    output.push(`<li>${orderedMatch[1]}</li>`);
+                } else {
+                    closeList();
+                    if (line.trim() === '') {
+                        closeParagraph();
+                    } else {
+                        if (!inParagraph) {
+                            output.push('<p>');
+                            inParagraph = true;
+                        }
+                        output.push(line);
+                    }
+                }
+            });
+            closeList();
+            closeParagraph();
+
+            return output.join('\n');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
